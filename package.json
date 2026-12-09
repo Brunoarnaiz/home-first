@@ -1,0 +1,24 @@
+{
+  "name": "home-first",
+  "version": "0.1.0",
+  "description": "Run long AI agent turns on a machine you own; fall back to serverless when it can't answer.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test --disable-warning=ExperimentalWarning test/*.test.ts",
+    "typecheck": "tsc",
+    "demo": "node --disable-warning=ExperimentalWarning examples/demo.ts",
+    "serve": "node --disable-warning=ExperimentalWarning examples/serve.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.3"
+  }
+}

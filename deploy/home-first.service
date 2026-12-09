@@ -1,0 +1,64 @@
+# The agent server as a locked-down systemd service. deploy.sh installs it as
+# /etc/systemd/system/<SERVICE>.service; every path below is derived from that
+# name (%N), so renaming the file is enough to run a second one.
+#
+# It runs as its own system user, with no access to /home (other projects'
+# .env files) nor to your LAN or tailnet: only to the internet (your model
+# provider, your database) and to 127.0.0.1, where the tunnel reaches it.
+[Unit]
+Description=%N: agent server behind a tunnel
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=20
+
+[Service]
+Type=simple
+User=%N
+Group=%N
+WorkingDirectory=/opt/%N/current
+# Point this at your entry point.
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning examples/serve.ts
+# Secrets (root, 0600): systemd reads them before dropping to the service user.
+EnvironmentFile=/etc/%N/%N.env
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=8787
+Restart=always
+RestartSec=5
+# serve.ts gives running turns 45 s to finish.
+TimeoutStopSec=60
+KillMode=mixed
+
+# Isolation. `systemd-analyze security <SERVICE>` scores this unit 1.4 (OK).
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+# Neither your home network nor your tailnet (100.64.0.0/10, fd7a:115c:a1e0::/48):
+# if someone found a hole in the agent, they couldn't reach your other machines.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 169.254.0.0/16 fd7a:115c:a1e0::/48 fc00::/7 fe80::/10
+MemoryMax=2G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target
